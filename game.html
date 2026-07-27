@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catch the Square</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #1a1a24;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-container {
+      text-align: center;
+    }
+
+    canvas {
+      border: 3px solid #4a4e69;
+      border-radius: 8px;
+      background-color: #0f0f15;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      cursor: none;
+    }
+
+    .instructions {
+      margin-top: 15px;
+      color: #a0aab0;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <canvas id="gameCanvas" width="400" height="500"></canvas>
+    <p class="instructions">Move your mouse/finger to slide the green paddle. Don't let red targets fall!</p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Game state
+    let score = 0;
+    let lives = 3;
+    let gameOver = false;
+
+    // Player Paddle
+    const player = {
+      width: 80,
+      height: 12,
+      x: canvas.width / 2 - 40,
+      y: canvas.height - 30,
+      color: "#4caf50"
+    };
+
+    // Falling Target
+    const target = {
+      x: Math.random() * (canvas.width - 20),
+      y: 0,
+      size: 20,
+      speed: 3,
+      color: "#ff5252"
+    };
+
+    // Track mouse movement
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      
+      // Keep paddle within canvas borders
+      player.x = mouseX - player.width / 2;
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) {
+        player.x = canvas.width - player.width;
+      }
+    });
+
+    // Reset target to top with random position and slightly faster speed
+    function resetTarget() {
+      target.x = Math.random() * (canvas.width - target.size);
+      target.y = -target.size;
+      target.speed += 0.2; // Slowly increase difficulty
+    }
+
+    // Main Game Loop
+    function update() {
+      if (gameOver) return;
+
+      // Move target down
+      target.y += target.speed;
+
+      // Collision Detection: Paddle catches target
+      if (
+        target.y + target.size >= player.y &&
+        target.y <= player.y + player.height &&
+        target.x + target.size >= player.x &&
+        target.x <= player.x + player.width
+      ) {
+        score += 10;
+        resetTarget();
+      }
+
+      // Target missed: hits bottom floor
+      if (target.y > canvas.height) {
+        lives--;
+        if (lives <= 0) {
+          gameOver = true;
+        } else {
+          resetTarget();
+        }
+      }
+
+      draw();
+      requestAnimationFrame(update);
+    }
+
+    // Render elements on screen
+    function draw() {
+      // Clear canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (gameOver) {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Game Over!", canvas.width / 2, canvas.height / 2 - 10);
+        
+        ctx.font = "18px sans-serif";
+        ctx.fillStyle = "#a0aab0";
+        ctx.fillText(`Final Score: ${score}`, canvas.width / 2, canvas.height / 2 + 25);
+        ctx.fillText("Refresh page to restart", canvas.width / 2, canvas.height / 2 + 60);
+        return;
+      }
+
+      // Draw Player Paddle
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      // Draw Falling Target
+      ctx.fillStyle = target.color;
+      ctx.fillRect(target.x, target.y, target.size, target.size);
+
+      // Draw Score and Lives
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "16px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`Score: ${score}`, 15, 30);
+      ctx.textAlign = "right";
+      ctx.fillText(`Lives: ${lives}`, canvas.width - 15, 30);
+    }
+
+    // Start loop
+    update();
+  </script>
+</body>
+</html>
